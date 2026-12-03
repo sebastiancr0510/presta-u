@@ -25,7 +25,7 @@ public class Rol implements Serializable {
     @Column(name = "id_rol")
     private Integer idRol;
 
-    @Column(nullable = false, unique = true, length = 30)
-    private String nombre;
+    @Column(name = "rol", unique = true, length = 25)
+    private String rol;
 }
 
