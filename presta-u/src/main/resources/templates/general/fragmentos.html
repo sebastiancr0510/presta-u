@@ -113,6 +113,9 @@
                     <span>|</span>
                     <a class="nav-link p-0"
                        th:href="@{/inicio(lang='en')}">EN</a>
+                    <form th:action="@{/logout}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-sm btn-outline-light" th:text="#{menu.salir}">Salir</button>
+                    </form>
                 </div>
             </div>
         </div>
