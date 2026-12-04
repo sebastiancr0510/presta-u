@@ -83,4 +83,49 @@ public class UsuarioService {
         usuario.getRoles().add(rolOpt.get());
         return usuarioRepository.save(usuario);
     }
+    @Transactional
+    public void actualizarPerfil(String nombre, String telefono) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre es obligatorio.");
+        }
+        Usuario usuario = getUsuarioActual();
+        usuario.setNombre(nombre.trim());
+        usuario.setTelefono(telefono == null || telefono.isBlank() ? null : telefono.trim());
+        usuarioRepository.save(usuario);
+    }
+
+    @Transactional
+    public void cambiarIdioma(String idioma) {
+        if (!"es".equals(idioma) && !"en".equals(idioma)) {
+            throw new IllegalArgumentException("Idioma no válido.");
+        }
+        Usuario usuario = getUsuarioActual();
+        usuario.setIdioma(idioma);
+        usuarioRepository.save(usuario);
+    }
+
+    @Transactional
+    public void cambiarPassword(String actual, String nueva, String confirmar) {
+        Usuario usuario = getUsuarioActual();
+        if (!passwordEncoder.matches(actual, usuario.getPassword())) {
+            throw new IllegalArgumentException("La contraseña actual es incorrecta.");
+        }
+        if (nueva == null || nueva.length() < 8) {
+            throw new IllegalArgumentException("La nueva contraseña debe tener al menos ocho caracteres.");
+        }
+        if (!nueva.equals(confirmar)) {
+            throw new IllegalArgumentException("Las contraseñas nuevas no coinciden.");
+        }
+        usuario.setPassword(passwordEncoder.encode(nueva));
+        usuarioRepository.save(usuario);
+    }
+    
+    @Transactional(readOnly = true)
+    public String getRolActual() {
+        Usuario usuario = getUsuarioActual();
+        return usuario.getRoles().stream()
+                .map(Rol::getRol)
+                .findFirst()
+                .orElse("");
+    }
 }
