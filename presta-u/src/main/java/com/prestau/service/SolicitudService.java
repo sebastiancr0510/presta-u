@@ -11,18 +11,18 @@ public class SolicitudService {
     private final SolicitudRepository solicitudes;
     private final EquipoRepository equipos;
     private final PrestamoRepository prestamos;
-    private final UsuarioActualService usuarioActual;
+    private final UsuarioService usuarioService;
 
-    public SolicitudService(SolicitudRepository solicitudes, EquipoRepository equipos, PrestamoRepository prestamos, UsuarioActualService usuarioActual) {
+    public SolicitudService(SolicitudRepository solicitudes, EquipoRepository equipos, PrestamoRepository prestamos, UsuarioService usuarioService) {
         this.solicitudes = solicitudes;
         this.equipos = equipos;
         this.prestamos = prestamos;
-        this.usuarioActual = usuarioActual;
+        this.usuarioService = usuarioService;
     }
 
     @Transactional(readOnly = true)
     public java.util.List<Equipo> getEquiposSolicitables() {
-        return equipos.findByActivoTrueAndEstadoOperativoOrderByNombreAsc(EquipoService.EN_SERVICIO);
+        return equipos.buscarDisponibles(EquipoService.EN_SERVICIO);
     }
 
     @Transactional
@@ -40,10 +40,11 @@ public class SolicitudService {
             throw new IllegalArgumentException("El equipo no existe.");
         }
         Equipo equipo = equipoOpt.get();
-        if (!equipo.getActivo() || !EquipoService.EN_SERVICIO.equals(equipo.getEstadoOperativo())) {
+        if (!equipo.getActivo() || !Boolean.TRUE.equals(equipo.getCategoria().getActiva())
+                || !EquipoService.EN_SERVICIO.equals(equipo.getEstadoOperativo())) {
             throw new IllegalArgumentException("El equipo no está disponible para solicitar.");
         }
-        Usuario usuario = usuarioActual.getActual();
+        Usuario usuario = usuarioService.getUsuarioActual();
         if (solicitudes.contarSuperpuestas(equipo.getIdEquipo(), EstadoSolicitud.APROBADA,
                 formulario.getInicio(), formulario.getFin()) > 0
                 || prestamos.existsBySolicitudEquipoIdEquipoAndDevolucionIsNull(equipo.getIdEquipo()))
@@ -65,13 +66,13 @@ public class SolicitudService {
 
     @Transactional(readOnly = true)
     public java.util.List<Solicitud> getPropias() {
-        return solicitudes.findByUsuarioIdUsuarioOrderByCreadaDesc(usuarioActual.getActual().getIdUsuario());
+        return solicitudes.findByUsuarioIdUsuarioOrderByCreadaDesc(usuarioService.getUsuarioActual().getIdUsuario());
     }
 
     @Transactional(readOnly = true)
     public Solicitud getPropia(Integer id) {
         var solicitudOpt = solicitudes.findByIdSolicitudAndUsuarioIdUsuario(
-                id, usuarioActual.getActual().getIdUsuario());
+                id, usuarioService.getUsuarioActual().getIdUsuario());
         if (solicitudOpt.isEmpty()) {
             throw new IllegalArgumentException("La solicitud no existe o no pertenece al usuario actual.");
         }

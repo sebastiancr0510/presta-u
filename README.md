@@ -1,87 +1,145 @@
 # Presta U
-Sistema web para gestionar préstamos de equipos universitarios. Centraliza el catálogo, las solicitudes y su seguimiento para una biblioteca o laboratorio universitario como cliente potencial.
+Sistema web para gestionar préstamos de equipos universitarios: catálogo, solicitudes, entregas, devoluciones y seguimiento.
 
 ## Equipo
-- Sebastián Campos Rojas — P2.
-- Fiorella Maria Piña Solano — P1.
-- Universidad Fidélitas, SC-403 Desarrollo de Aplicaciones Web y Patrones.
+- Sebastián Campos Rojas: P2.
+- Fiorella Maria Piña Solano: P1.
+- Universidad Fidélitas. SC-403 Desarrollo de Aplicaciones Web y Patrones.
 - Profesor: Allam Mauricio Fernández Rivera.
 
-## Avance de implementación
-Se implementó inicio, catálogo, búsqueda, detalle, inventario, mantenimiento y cambio de idioma. P2 incorpora categorías, creación y consulta de solicitudes, cancelación e historial de préstamos.
+## Avance P2
+Se integró la rama `feature/autenticacion-roles` de P1 conservando sus commits. Las nuevas pantallas usan sus fragmentos y su usuario autenticado. No utilizan el usuario demo del avance 2.
 
-**Pendiente: login, registro y permisos por roles.** Inventario y categorías están abiertos. Se usa el usuario activo definido por `prestau.usuario-demo-id` (por defecto 1), resuelto en el servidor. No se recibe un identificador de usuario desde el formulario. Esto permite demostrar el filtrado de registros, pero todos los visitantes comparten ese usuario hasta incorporar autenticación; no es aislamiento real entre sesiones.
+| Historia | Función | Ruta del encargado |
+|---|---|---|
+| HU-11 | Solicitudes recibidas; búsqueda por solicitante/equipo/motivo y filtro de estado | `/solicitudes/recibidas` |
+| HU-12 | Aprobar o rechazar pendientes, validar reservas y registrar bitácora en una transacción | Detalle de solicitud recibida |
+| HU-13 | Registrar entrega durante el periodo aprobado; generar un préstamo único y bitácora | Detalle de solicitud aprobada |
+| HU-14 | Confirmar devolución; guardar fecha real, liberar ocupación y registrar bitácora | `/prestamos/gestion` |
+| HU-17 | Consulta global de préstamos activos, atrasados y devueltos con búsqueda y filtro | `/prestamos/gestion` |
+| HU-19 | Reporte de solicitudes creadas y préstamos entregados por periodo; bitácora por fecha, acción y texto | `/reportes`, `/reportes/bitacora` |
 
-## Cómo ejecutar
-Requisitos: JDK 21, Maven 3.9 o superior y MySQL 8.0/8.4. El proyecto Maven está dentro de `presta-u/`.
+Los endpoints anteriores y sus acciones POST requieren el rol ENCARGADO en el servidor. SOLICITANTE conserva sus vistas personales. Los formularios POST mantienen la protección CSRF de Spring Security.
 
-1. Obtener el código: `git clone https://github.com/sebastiancr0510/presta-u.git`, entrar al repositorio y ejecutar `git switch develop` y `git pull origin develop`.
-2. En MySQL Workbench, ejecutar `database/01-base.sql` **solo si la base está vacía**. Conserva la estructura y datos de P1; no elimina bases ni usuarios. Si ya tiene la base de P1, omitir este paso.
-3. Ejecutar `database/02-solicitudes.sql` para agregar las tablas de solicitudes y préstamos.
-4. Opcional, en una base de demostración con los datos de P1: ejecutar **una sola vez** `presta-u/src/main/resources/data-solicitudes.sql`. Incluye estados pendiente/aprobada/rechazada/cancelada, préstamos activo/atrasado/devuelto y una solicitud ajena. Las fechas son relativas al momento de ejecución. No se carga automáticamente al iniciar.
-5. Crear o utilizar un usuario local de MySQL con permisos SELECT, INSERT, UPDATE y DELETE sobre `presta_u.*`. La creación de tablas se realiza con una cuenta administradora local. No compartir ni subir la contraseña.
-6. Entrar a la carpeta `presta-u/`. Copiar `application-local.properties.example` como `application-local.properties` y colocar su usuario y contraseña MySQL. Este archivo está excluido de Git. `src/main/resources/application.properties` contiene la configuración compartida y acepta `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `SERVER_PORT` y `DEMO_USER_ID`.
-7. Ejecutar `mvn spring-boot:run` y abrir <http://localhost:8080/equipos>.
+### Bitácora y transacciones
+`GestionPrestamosService.revisar`, `entregar` y `devolver` utilizan `@Transactional`. Cada método guarda su operación y un registro de bitácora dentro de la misma transacción. Si falla cualquiera de las escrituras, no se confirma el conjunto. No se oculta la excepción dentro del servicio.
 
-La base se llama `presta_u`. En NetBeans, abrir como proyecto Maven la carpeta interna `presta-u`, seleccionar JDK 21 y establecer esa carpeta como directorio de ejecución para cargar el archivo local. Usar la zona horaria local de Costa Rica para las fechas de demostración.
+La bitácora guarda fecha/hora del servidor, encargado autenticado, acción, solicitud, préstamo cuando corresponde, estado anterior, estado nuevo y observación. Solo tiene pantalla de consulta; no hay formularios para editarla ni eliminarla. No se inventan registros para operaciones históricas o datos de prueba.
 
-## Parte del avance 
-- `/categorias`: crear, renombrar e inactivar; nombre único y bloqueo si hay equipos activos.
-- `/equipos/{id}` → Solicitar → `/solicitudes/nueva`: equipo, fechas y motivo. Consulta JPQL de intervalos aprobados; permite intervalos contiguos, impide duplicados pendientes y préstamos sin devolver.
-- `/solicitudes` → `/solicitudes/{id}`: solicitudes del usuario demo y detalle. Un ID ajeno redirige al listado con un mensaje, sin mostrar ni modificar la solicitud.
-- Detalle pendiente → Cancelar → modal → confirmar: actualiza a CANCELADA, conserva el registro y vuelve a comprobar el estado en la base.
-- `/prestamos`: historial propio, estado calculado a partir de entrega, vencimiento y devolución.
+La bitácora es la octava entidad del modelo original. Al integrar la autenticación de P1, `usuario_rol` y `ruta` elevan el total a **10 tablas físicas**, decisión confirmada por el equipo: rol, usuario, usuario_rol, categoria, equipo, mantenimiento, ruta, solicitud, prestamo y bitacora.
 
-Todas las vistas reutilizan `general/fragmentos :: head`, `header` y `footer` 
+### Disponibilidad de equipos
+El estado operativo sigue indicando En servicio/Mantenimiento. La ocupación se obtiene del préstamo con devolución nula. Al entregar, el equipo deja de aparecer entre los solicitables. Al devolver, vuelve a estar disponible si está activo, su categoría está activa y se encuentra en servicio. Se conservan los controles de reservas aprobadas por intervalo. Devolver no reactiva un equipo inactivo ni quita un mantenimiento.
 
-## Paquetes y datos
-- `controller`: rutas y formularios MVC.
-- `service`: validaciones y operaciones transaccionales.
-- `repository`: acceso JPA y consultas JPQL.
-- `domain`: entidades y formulario de solicitud.
-- `resources/templates`: vistas Thymeleaf; `static/css`: estilos de P1.
-- `database`: base inicial y ampliación.
-- `src/test`: clase de prueba inicial.
+## Instalación y actualización
+Requisitos: **JDK 21**, Maven 3.9+ y MySQL 8.0/8.4 (motor InnoDB). El proyecto Maven está en la carpeta interna `presta-u/`.
 
-Entidades implementadas: Rol, Usuario, Categoria, Equipo, Mantenimiento, Solicitud y Prestamo. Solicitud tiene relaciones ManyToOne con Usuario y Equipo. Prestamo corresponde a una solicitud entregada. EstadoSolicitud contiene PENDIENTE, APROBADA, RECHAZADA y CANCELADA. Bitácora continúa pendiente.
+1. Obtener esta rama del repositorio. No reemplazar `application-local.properties` ni compartir su contraseña.
+2. Elegir UNO de los siguientes casos de base de datos.
 
-## Estado por historia
-| HU | Estado del avance |
+### A. Ya tiene la base del avance 2 (la utilizada por Sebastián)
+Conservar sus solicitudes, categorías y préstamos. En MySQL Workbench ejecutar:
+1. `database/03-bitacora.sql`.
+2. `database/04-integracion-autenticacion.sql`, **una sola vez**. Agrega las columnas y tablas de P1 sin borrar los registros existentes. Mantiene sus IDs y copia los roles anteriores a usuario_rol. Las columnas antiguas se conservan por compatibilidad y la aplicación utiliza las nuevas. Las claves antiguas que decían `pendiente` no son contraseñas válidas: usar las cuentas de prueba indicadas abajo.
+3. Opcional: `database/05-datos-avance-p2.sql`, **una sola vez**, para una demostración con fechas recientes. Agrega cuatro equipos de prueba, cinco solicitudes y dos préstamos; no borra registros existentes.
+
+### B. Base nueva y vacía
+1. `database/01-base.sql`.
+2. `database/02-solicitudes.sql`.
+3. Opcional, antes de migrar: `presta-u/src/main/resources/data-solicitudes.sql`, una sola vez, para los datos del avance 2.
+4. Continuar con los pasos del caso A.
+
+### C. Ya usa la base de autenticación de P1
+Si ya existen `usuario.username`, `usuario.password`, `rol.rol`, `usuario_rol` y `ruta`, **NO ejecutar 04**.
+1. Ejecutar `database/02-solicitudes.sql` y `database/03-bitacora.sql`.
+2. Opcional: ejecutar una sola vez `database/05-datos-avance-p2.sql` con los usuarios y categoría de prueba de P1.
+
+**No ejecutar `presta-u/src/main/resources/base.sql` sobre una base con información:** es el script original de P1 y contiene `DROP DATABASE`. Para la instalación nueva se usa el caso B. Si no reconoce su esquema, revisar `SHOW TABLES` y `DESCRIBE usuario` antes de migrar.
+
+### Conexión y ejecución
+Dentro de `presta-u/`, copiar `application-local.properties.example` como `application-local.properties` y configurar:
+```properties
+spring.datasource.username=SU_USUARIO_MYSQL
+spring.datasource.password=SU_CLAVE_MYSQL
+```
+La conexión predeterminada es `jdbc:mysql://localhost:3306/presta_u`. También admite `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` y `SERVER_PORT`. El archivo local está excluido de Git. La propiedad antigua del usuario demo ya no se utiliza.
+
+Ejecutar `mvn spring-boot:run`. En NetBeans abrir la carpeta que contiene `pom.xml`, seleccionar JDK 21 y ejecutar desde esa carpeta.
+
+Abrir <http://localhost:8080/login>.
+
+| Cuenta local de prueba de P1 | Clave | Rol |
+|---|---|---|
+| juan | 123 | ENCARGADO |
+| rebeca | 456 | SOLICITANTE |
+
+Estas claves son exclusivamente para la demostración local. Las cuentas registradas mediante la aplicación conservan las validaciones de P1.
+
+## Demostración de P2
+1. Entrar como juan. Abrir Solicitudes recibidas y buscar `P2:`. Filtrar PENDIENTE.
+2. Aprobar `P2: revisar y aprobar`. Rechazar `P2: revisar y rechazar` indicando el motivo. Intentar rechazar sin motivo para ver la validación.
+3. Abrir `P2: entrega disponible hoy`, que ya tiene una aprobación de prueba. Registrar entrega. Su periodo empieza ayer y termina dentro de dos días; permite mostrar el flujo sin esperar al retiro de una solicitud futura.
+4. Abrir Gestión de préstamos. Filtrar Activo/Atrasado/Devuelto. Confirmar la devolución de la entrega reciente.
+5. Abrir Reportes, seleccionar el periodo que incluye hoy y consultar la bitácora. Deben verse el encargado y las operaciones reales realizadas.
+6. Entrar como rebeca: sus vistas muestran solo sus registros y las rutas de encargado están prohibidas.
+
+Los datos opcionales tienen fechas relativas a su ejecución. No reutilizar el script para refrescarlas: generaría duplicados en los códigos de equipo. No modificar aprobaciones existentes solo para simular operaciones.
+
+En MySQL se puede verificar sin alterar registros:
+```sql
+SELECT id_solicitud, estado, observacion FROM presta_u.solicitud ORDER BY id_solicitud DESC;
+SELECT id_prestamo, id_solicitud, entrega, vencimiento, devolucion FROM presta_u.prestamo ORDER BY id_prestamo DESC;
+SELECT id_bitacora, id_usuario, id_solicitud, accion, estado_anterior, estado_nuevo, detalle FROM presta_u.bitacora ORDER BY id_bitacora DESC;
+```
+
+## Reportes e investigación adicional
+El periodo incluye ambos días completos: desde las 00:00 del día inicial hasta antes de las 00:00 del día posterior al final. Solicitudes se filtran por `creada` y préstamos por `entrega`. Los contadores muestran su **estado actual**, no su estado histórico al cierre del periodo. La bitácora se filtra por la fecha en que ocurrió cada operación.
+
+Chart.js 4.4.8 muestra un gráfico de barras de préstamos por estado. Es la investigación adicional autorizada, no un tema presentado como visto en clase. La biblioteca se incluye localmente con su licencia MIT; no necesita CDN al ejecutar el gráfico. La tabla sigue siendo consultable si JavaScript está deshabilitado. Ver [investigación](docs/INVESTIGACION_CHARTJS.md).
+
+## Estructura y materia utilizada
+- `domain`: entidades JPA, ManyToOne, enum y resumen de reporte sin tabla adicional.
+- `repository`: JpaRepository y consultas JPQL parametrizadas.
+- `service`: validaciones, operaciones transaccionales, listas y contadores con ciclos/condicionales.
+- `controller`: formularios MVC, Model, redirecciones y mensajes.
+- `templates/gestion` y `templates/reportes`: Thymeleaf y Bootstrap con fragmentos de P1.
+- `static/js/reportes.js`: única ampliación de investigación de P2; `vendor` contiene Chart.js y su licencia.
+- `database`: scripts de base, bitácora, migración y demostración.
+
+Se sigue la estructura de las semanas 3-6 (JPA, CRUD y relaciones), 8 (consultas y filtros), 9-10 (seguridad, usuarios y roles) y 12 (operaciones transaccionales por servicios). No se incorporaron REST, React, microservicios, procedimientos almacenados, bloqueos JPA ni una infraestructura nueva de CI.
+
+## Estado general de historias
+| HU | Estado de esta rama |
 |---|---|
-| 01 | Pendiente: registro |
-| 02 | Pendiente: login y cierre de sesión |
-| 03 | Implementada por P1: catálogo |
-| 04 | Implementada por P1: búsqueda y filtro |
-| 05 | Implementada por P1; P2 conectó el botón Solicitar |
-| 06 | Implementada por P2 con usuario demo |
-| 07 | Implementada por P2 con usuario demo |
-| 08 | Implementada por P2 con usuario demo |
-| 09 | Implementada por P2 con usuario demo |
-| 10 | Pendiente: perfil |
-| 11 | Pendiente: solicitudes del encargado |
-| 12 | Pendiente: aprobación y rechazo |
-| 13 | Pendiente: registro de entrega |
-| 14 | Pendiente: registro de devolución |
-| 15 | Parcial P1: inventario/mantenimiento; faltan restricciones ligadas a reservas/préstamos y roles |
-| 16 | Implementada por P2; pendiente restringir por rol |
-| 17 | Pendiente: consulta global del encargado |
-| 18 | Pendiente: usuarios y roles |
-| 19 | Pendiente: reportes y bitácora |
-| 20 | Parcial : ES/EN; cambio de contraseña y traducción de nuevas pantallas pendientes |
+| 01 | Registro integrado de P1 |
+| 02 | Login y cierre de sesión integrados de P1 |
+| 03 | Catálogo de P1 |
+| 04 | Búsqueda y filtro de catálogo de P1 |
+| 05 | Detalle de equipo y enlace a solicitud |
+| 06 | Nueva solicitud con usuario autenticado |
+| 07 | Solicitudes propias y detalle con usuario autenticado |
+| 08 | Cancelación de pendientes propias |
+| 09 | Historial de préstamos propios |
+| 10 | Perfil integrado de P1 |
+| 11 | Solicitudes recibidas con filtro y búsqueda |
+| 12 | Aprobación/rechazo y bitácora atómicos |
+| 13 | Entrega, préstamo y bitácora atómicos |
+| 14 | Devolución, liberación de ocupación y bitácora atómicos |
+| 15 | Inventario/mantenimiento de P1; restricciones completas sobre reservas pendientes de revisión |
+| 16 | Categorías restringidas a ENCARGADO |
+| 17 | Consulta global de préstamos por estado |
+| 18 | Pendiente: administración de usuarios y asignación de roles |
+| 19 | Reportes por periodo, bitácora e investigación Chart.js |
+| 20 | Idiomas/perfil/cambio de contraseña de P1; nuevas vistas P2 todavía en español |
 
-## Comprobación del avance
-La entrega utiliza el patrón de las clases: Controller, Service, Repository, entidades JPA, consultas derivadas y JPQL, Optional, validaciones, try/catch y redirecciones con mensajes.
+## Límites y entrega
+- Las validaciones evitan repetir una operación ya confirmada, y cada operación con su bitácora es atómica. No se implementa serialización de peticiones simultáneas sobre el mismo equipo; ese control no forma parte de los ejemplos utilizados. No se promete resolver aprobaciones concurrentes.
+- Las nuevas pantallas de P2 se presentan en español; el menú conserva ES/EN de P1.
+- La gestión de usuarios y roles (HU-18) continúa fuera de esta parte. La autenticación/perfil corresponden al trabajo integrado de P1.
+- La revisión cruzada debe realizarla la compañera; no se registra una aprobación ficticia.
 
-Para revisar manualmente: cargar catálogo; crear y renombrar una categoría; intentar inactivar una con equipos activos; crear una solicitud válida y probar fechas incorrectas o superpuestas; abrir el detalle propio; confirmar su cancelación; comprobar los tres estados del historial. El usuario demo debe existir y estar activo.
-
-Este avance no incluye control de cambios simultáneos entre varias peticiones. Login, registro y roles permanecen pendientes. El enum y el manejo de fechas responden a los requisitos expresos de P2.
-
-## Documentación y ramas
-- [Documento del avance](Avance_1_SC-403.pdf).
-- [Backlog y prioridades](BACKLOG.md).
-- [Acuerdo de ramas](CONTRIBUTING.md).
-
-`main`: entrega; `develop`: integración; una rama `feature/hu-XX` por historia. Los PR de P2 se dirigen a `develop`; el PR final se dirige a `main`. Al iniciar este trabajo no había PR de implementación de P1 para aprobar; no se registra una aprobación ficticia. La revisión cruzada por la compañera sigue siendo parte del acuerdo del equipo.
+## Ramas y documentación
+`main`: entrega; `develop`: integración; `feature/p2-operaciones-bitacora`: este avance para revisión. Ver [acuerdo de ramas](CONTRIBUTING.md), [backlog](BACKLOG.md) y [criterios y prueba manual](docs/AVANCE_P2.md).
 
 ## Prototipo
 - [Prototipo navegable en Figma](https://www.figma.com/proto/V1pfsM94xh7CFtefzMbpg7/Prototipo-Final-Presta-U?node-id=2-3&p=f&t=oCkg5Wy5G1WKbrLY-0&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=2%3A3).

@@ -1,4 +1,4 @@
--- Ejecutar UNA SOLA VEZ después de database/01-base.sql y 02-solicitudes.sql.
+-- Datos del avance 2: ejecutar antes de 04-integracion-autenticacion.sql, solo si aún no se cargaron.
 -- Exclusivo para una base de demostración. No borra ni cambia registros existentes.
 USE presta_u;
 START TRANSACTION;

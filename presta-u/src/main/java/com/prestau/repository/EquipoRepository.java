@@ -23,4 +23,9 @@ public interface EquipoRepository extends JpaRepository<Equipo, Integer> {
 
     @Query("SELECT e FROM Equipo e WHERE e.activo = true AND e.categoria.idCategoria = :categoriaId AND (LOWER(e.nombre) LIKE LOWER(CONCAT('%', :texto, '%')) OR LOWER(e.codigo) LIKE LOWER(CONCAT('%', :texto, '%'))) ORDER BY e.nombre ASC")
     List<Equipo> consultaJPQLPorCategoria(@Param("texto") String texto, @Param("categoriaId") Integer categoriaId);
+    @Query("SELECT e FROM Equipo e WHERE e.activo = true AND e.categoria.activa = true "
+            + "AND e.estadoOperativo = :estado AND NOT EXISTS "
+            + "(SELECT p.idPrestamo FROM Prestamo p WHERE p.solicitud.equipo = e AND p.devolucion IS NULL) "
+            + "ORDER BY e.nombre ASC")
+    List<Equipo> buscarDisponibles(@Param("estado") String estado);
 }
