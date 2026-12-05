@@ -9,15 +9,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class PrestamoService {
     private final PrestamoRepository prestamos;
-    private final UsuarioActualService usuarioActual;
+    private final UsuarioService usuarioService;
 
-    public PrestamoService(PrestamoRepository prestamos, UsuarioActualService usuarioActual) {
+    public PrestamoService(PrestamoRepository prestamos, UsuarioService usuarioService) {
         this.prestamos = prestamos;
-        this.usuarioActual = usuarioActual;
+        this.usuarioService = usuarioService;
     }
 
     @Transactional(readOnly = true)
     public List<Prestamo> getPropios() {
-        return prestamos.findBySolicitudUsuarioIdUsuarioOrderByEntregaDesc(usuarioActual.getActual().getIdUsuario());
+        return prestamos.findBySolicitudUsuarioIdUsuarioOrderByEntregaDesc(usuarioService.getUsuarioActual().getIdUsuario());
     }
 }

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}"></head>
+<body><header th:replace="~{general/fragmentos :: header}"></header>
+<main class="container py-4">
+<div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
+<div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+<h1>Solicitudes recibidas</h1><p class="texto-suave">Revise las solicitudes de todos los usuarios.</p>
+<form method="get" th:action="@{/solicitudes/recibidas}" class="row g-3 my-3">
+<div class="col-md-6"><label for="texto" class="form-label">Buscar por solicitante, equipo, código o motivo</label>
+<input id="texto" name="texto" class="form-control" maxlength="100" th:value="${texto}"></div>
+<div class="col-md-3"><label for="estado" class="form-label">Estado</label><select id="estado" name="estado" class="form-select">
+<option value="">Todos</option><option th:each="e : ${estados}" th:value="${e}" th:text="${e}" th:selected="${estado == e.name()}"></option>
+</select></div><div class="col-md-3 align-self-end"><button class="btn btn-prestau">Consultar</button>
+<a class="btn btn-outline-light" th:href="@{/solicitudes/recibidas}">Limpiar</a></div></form>
+<div class="table-responsive"><table class="table table-dark align-middle"><thead><tr>
+<th>Número</th><th>Solicitante</th><th>Equipo</th><th>Retiro</th><th>Devolución prevista</th><th>Estado</th><th>Acción</th>
+</tr></thead><tbody><tr th:each="s : ${solicitudes}">
+<td th:text="${s.idSolicitud}"></td><td th:text="${s.usuario.nombre + ' (' + s.usuario.username + ')'}"></td>
+<td th:text="${s.equipo.codigo + ' — ' + s.equipo.nombre}"></td>
+<td th:text="${#temporals.format(s.inicio, 'dd/MM/yyyy HH:mm')}"></td>
+<td th:text="${#temporals.format(s.fin, 'dd/MM/yyyy HH:mm')}"></td><td th:text="${s.estado}"></td>
+<td><a class="btn btn-outline-light btn-sm" th:href="@{/solicitudes/recibidas/{id}(id=${s.idSolicitud})}">Ver detalle</a></td></tr>
+<tr th:if="${#lists.isEmpty(solicitudes)}"><td colspan="7">No hay solicitudes que coincidan con la consulta.</td></tr>
+</tbody></table></div></main><footer th:replace="~{general/fragmentos :: footer}"></footer></body></html>

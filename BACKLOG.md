@@ -24,3 +24,7 @@ Resumen fiel a la tabla de prioridades del PDF del equipo. Los criterios de acep
 | HU-18 | Encargado | Administrar usuarios y roles | Media |
 | HU-19 | Encargado | Generar reportes y consultar bitácora | Media |
 | HU-20 | Usuario registrado | Cambiar idioma y contraseña | Baja |
+
+
+## Implementación P2 del siguiente avance
+HU-11, HU-12, HU-13, HU-14, HU-17 y HU-19 implementadas en `feature/p2-operaciones-bitacora`, pendientes de revisión cruzada e integración. Los criterios de aceptación están en [docs/AVANCE_P2.md](docs/AVANCE_P2.md). Incluye la autenticación desarrollada por P1 sin modificar la autoría de sus commits.
