@@ -117,7 +117,7 @@ public class GestionPrestamosService {
     public List<Prestamo> buscarPrestamos(String estado, String texto) {
         if (!estado.isEmpty() && !"Activo".equals(estado) && !"Atrasado".equals(estado) && !"Devuelto".equals(estado))
             throw new IllegalArgumentException("Estado de préstamo no válido.");
-        return prestamos.buscarGestion(estado, texto.trim(), LocalDateTime.now().withNano(0));
+        return prestamos.buscarGestion(estado, texto.trim(), LocalDateTime.now());
     }
 
     private void registrar(Usuario usuario, Solicitud solicitud, Prestamo prestamo,
