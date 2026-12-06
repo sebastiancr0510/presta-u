@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}"></head>
+<body><header th:replace="~{general/fragmentos :: header}"></header>
+<main class="container py-4">
+<div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
+<div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+<div class="d-flex flex-wrap justify-content-between gap-2"><h1>Reportes por periodo</h1><a class="btn btn-outline-light align-self-start" th:href="@{/reportes/bitacora}">Consultar bitácora</a></div>
+<form method="get" th:action="@{/reportes}" class="row g-3 my-3"><div class="col-md-4"><label for="desde" class="form-label">Desde</label><input id="desde" name="desde" type="date" class="form-control" required th:value="${desde}"></div>
+<div class="col-md-4"><label for="hasta" class="form-label">Hasta (incluido)</label><input id="hasta" name="hasta" type="date" class="form-control" required th:value="${hasta}"></div><div class="col-md-4 align-self-end"><button class="btn btn-prestau">Generar reporte</button></div></form>
+<p class="texto-suave">Solicitudes creadas y préstamos entregados dentro del periodo. Los estados son los actuales, no una reconstrucción histórica.</p>
+<div th:if="${reporte != null}">
+<div class="row g-3 mb-4"><div class="col-md-6"><div class="card card-prestau p-3"><h2 class="h4">Solicitudes</h2>
+<table class="table table-dark mb-0"><tbody><tr><th>Total</th><td th:text="${#lists.size(reporte.solicitudes)}"></td></tr>
+<tr><th>Pendientes</th><td th:text="${reporte.pendientes}"></td></tr><tr><th>Aprobadas</th><td th:text="${reporte.aprobadas}"></td></tr>
+<tr><th>Rechazadas</th><td th:text="${reporte.rechazadas}"></td></tr><tr><th>Canceladas</th><td th:text="${reporte.canceladas}"></td></tr></tbody></table></div></div>
+<div class="col-md-6"><div class="card card-prestau p-3"><h2 class="h4">Préstamos</h2>
+<table class="table table-dark mb-0"><tbody><tr><th>Total</th><td th:text="${#lists.size(reporte.prestamos)}"></td></tr>
+<tr><th>Activos</th><td th:text="${reporte.activos}"></td></tr><tr><th>Atrasados</th><td th:text="${reporte.atrasados}"></td></tr>
+<tr><th>Devueltos</th><td th:text="${reporte.devueltos}"></td></tr></tbody></table></div></div></div>
+<section class="card card-prestau p-3 mb-4"><h2 class="h4">Resumen gráfico de préstamos</h2>
+<p class="texto-suave">Investigación adicional: Chart.js. Los valores coinciden con la tabla anterior.</p>
+<div style="max-width: 800px"><canvas id="graficoPrestamos" role="img" aria-label="Préstamos por estado; los valores también están en la tabla anterior."
+ th:attr="data-activos=${reporte.activos},data-atrasados=${reporte.atrasados},data-devueltos=${reporte.devueltos}"></canvas></div></section>
+<h2 class="h4">Detalle de solicitudes del periodo</h2><div class="table-responsive"><table class="table table-dark"><thead><tr><th>Número</th><th>Creada</th><th>Solicitante</th><th>Equipo</th><th>Estado actual</th></tr></thead>
+<tbody><tr th:each="s : ${reporte.solicitudes}"><td><a th:href="@{/solicitudes/recibidas/{id}(id=${s.idSolicitud})}" th:text="${s.idSolicitud}"></a></td>
+<td th:text="${#temporals.format(s.creada, 'dd/MM/yyyy HH:mm')}"></td><td th:text="${s.usuario.nombre}"></td><td th:text="${s.equipo.codigo}"></td><td th:text="${s.estado}"></td></tr>
+<tr th:if="${#lists.isEmpty(reporte.solicitudes)}"><td colspan="5">No hay solicitudes en el periodo.</td></tr></tbody></table></div>
+<h2 class="h4">Detalle de préstamos entregados en el periodo</h2><div class="table-responsive"><table class="table table-dark"><thead><tr><th>Número</th><th>Entrega</th><th>Equipo</th><th>Estado actual</th></tr></thead>
+<tbody><tr th:each="p : ${reporte.prestamos}"><td th:text="${p.idPrestamo}"></td><td th:text="${#temporals.format(p.entrega, 'dd/MM/yyyy HH:mm')}"></td><td th:text="${p.solicitud.equipo.codigo}"></td><td th:text="${p.estado}"></td></tr>
+<tr th:if="${#lists.isEmpty(reporte.prestamos)}"><td colspan="4">No hay préstamos entregados en el periodo.</td></tr></tbody></table></div>
+</div><script th:src="@{/js/vendor/chart.umd.js}"></script><script th:src="@{/js/reportes.js}"></script>
+</main><footer th:replace="~{general/fragmentos :: footer}"></footer></body></html>

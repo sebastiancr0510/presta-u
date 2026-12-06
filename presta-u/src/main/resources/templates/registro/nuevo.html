@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{general/fragmentos :: head}"/>
+
+<body>
+
+<header th:replace="~{general/fragmentos :: header}"/>
+
+<main class="container py-4" style="max-width: 640px;">
+    <h2 class="fw-bold mb-3" th:text="#{registro.titulo}">Crear cuenta</h2>
+
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <form th:action="@{/registro/crearUsuario}" th:object="${usuario}" method="post" class="row g-3">
+        <div class="col-md-6">
+            <label class="form-label" th:text="#{registro.username}">Usuario</label>
+            <input type="text" th:field="*{username}" class="form-control" maxlength="30" required/>
+            <div class="text-danger" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" th:text="#{registro.identificacion}">Identificación</label>
+            <input type="text" th:field="*{identificacion}" class="form-control" maxlength="20" required/>
+            <div class="text-danger" th:if="${#fields.hasErrors('identificacion')}" th:errors="*{identificacion}"></div>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" th:text="#{registro.nombre}">Nombre</label>
+            <input type="text" th:field="*{nombre}" class="form-control" maxlength="60" required/>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" th:text="#{registro.apellidos}">Apellidos</label>
+            <input type="text" th:field="*{apellidos}" class="form-control" maxlength="30"/>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" th:text="#{registro.correo}">Correo institucional</label>
+            <input type="email" th:field="*{correo}" class="form-control" maxlength="75"/>
+            <div class="text-danger" th:if="${#fields.hasErrors('correo')}" th:errors="*{correo}"></div>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" th:text="#{registro.telefono}">Teléfono</label>
+            <input type="text" th:field="*{telefono}" class="form-control" maxlength="25"/>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" th:text="#{registro.clave}">Contraseña</label>
+            <input type="password" name="password" class="form-control" minlength="8" required/>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label" th:text="#{registro.confirmar}">Confirmar contraseña</label>
+            <input type="password" name="confirmar" class="form-control" minlength="8" required/>
+        </div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-prestau" th:text="#{registro.crear}">Crear cuenta</button>
+            <a class="btn btn-outline-light" th:href="@{/login}" th:text="#{login.titulo}">Iniciar sesión</a>
+        </div>
+    </form>
+</main>
+
+<footer th:replace="~{general/fragmentos :: footer}"/>
+
+</body>
+</html>

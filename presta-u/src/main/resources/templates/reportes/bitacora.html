@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}"></head>
+<body><header th:replace="~{general/fragmentos :: header}"></header>
+<main class="container py-4">
+<div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
+<div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+<div class="d-flex flex-wrap justify-content-between gap-2"><h1>Bitácora de operaciones</h1><a class="btn btn-outline-light align-self-start" th:href="@{/reportes}">Volver a reportes</a></div>
+<p class="texto-suave">Consulta de revisiones, entregas y devoluciones. Estos registros no se editan ni se eliminan desde la aplicación.</p>
+<form method="get" th:action="@{/reportes/bitacora}" class="row g-3 my-3"><div class="col-md-4"><label for="desde" class="form-label">Desde</label><input id="desde" name="desde" type="date" class="form-control" required th:value="${desde}"></div>
+<div class="col-md-4"><label for="hasta" class="form-label">Hasta (incluido)</label><input id="hasta" name="hasta" type="date" class="form-control" required th:value="${hasta}"></div>
+<div class="col-md-4"><label for="accion" class="form-label">Acción</label><select id="accion" name="accion" class="form-select">
+<option value="">Todas</option><option value="REVISAR_SOLICITUD" th:selected="${accion == 'REVISAR_SOLICITUD'}">Revisión de solicitud</option>
+<option value="ENTREGAR_EQUIPO" th:selected="${accion == 'ENTREGAR_EQUIPO'}">Entrega</option><option value="DEVOLVER_EQUIPO" th:selected="${accion == 'DEVOLVER_EQUIPO'}">Devolución</option></select></div>
+<div class="col-md-8"><label for="texto" class="form-label">Buscar por encargado, código de equipo o detalle</label><input id="texto" name="texto" maxlength="100" th:value="${texto}" class="form-control"></div>
+<div class="col-md-4 align-self-end"><button class="btn btn-prestau">Consultar</button> <a class="btn btn-outline-light" th:href="@{/reportes/bitacora}">Limpiar</a></div></form>
+<div class="table-responsive"><table class="table table-dark align-middle"><thead><tr><th>Fecha</th><th>Encargado</th><th>Acción</th><th>Solicitud / préstamo</th><th>Equipo</th><th>Cambio</th><th>Detalle</th></tr></thead>
+<tbody><tr th:each="b : ${registros}"><td th:text="${#temporals.format(b.fecha, 'dd/MM/yyyy HH:mm:ss')}"></td><td th:text="${b.usuario.username}"></td><td th:text="${b.accion}"></td>
+<td><a th:href="@{/solicitudes/recibidas/{id}(id=${b.solicitud.idSolicitud})}" th:text="${b.solicitud.idSolicitud}"></a>
+<span th:if="${b.prestamo != null}" th:text="${' / ' + b.prestamo.idPrestamo}"></span></td><td th:text="${b.solicitud.equipo.codigo}"></td>
+<td th:text="${b.estadoAnterior + ' → ' + b.estadoNuevo}"></td><td th:text="${b.detalle}"></td></tr>
+<tr th:if="${#lists.isEmpty(registros)}"><td colspan="7">No hay operaciones que coincidan con la consulta.</td></tr></tbody></table></div>
+</main><footer th:replace="~{general/fragmentos :: footer}"></footer></body></html>
