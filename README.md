@@ -128,15 +128,15 @@ Se sigue la estructura de las semanas 3-6 (JPA, CRUD y relaciones), 8 (consultas
 | 15 | Inventario/mantenimiento de P1; restricciones completas sobre reservas pendientes de revisión |
 | 16 | Categorías restringidas a ENCARGADO |
 | 17 | Consulta global de préstamos por estado |
-| 18 | Pendiente: administración de usuarios y asignación de roles |
+| 18 | Administración de usuarios y asignación de roles integrados de P1 |
 | 19 | Reportes por periodo, bitácora e investigación Chart.js |
 | 20 | Idiomas/perfil/cambio de contraseña de P1; nuevas vistas P2 todavía en español |
 
 ## Límites y entrega
 - Las validaciones evitan repetir una operación ya confirmada, y cada operación con su bitácora es atómica. No se implementa serialización de peticiones simultáneas sobre el mismo equipo; ese control no forma parte de los ejemplos utilizados. No se promete resolver aprobaciones concurrentes.
 - Las nuevas pantallas de P2 se presentan en español; el menú conserva ES/EN de P1.
-- La gestión de usuarios y roles (HU-18) continúa fuera de esta parte. La autenticación/perfil corresponden al trabajo integrado de P1.
-- La revisión cruzada debe realizarla la compañera; no se registra una aprobación ficticia.
+- La autenticación/perfil corresponden al trabajo integrado de P1.
+- La revisión cruzada de código fue establecida como parte del flujo de trabajo del equipo. Sin embargo, no se registraron aprobaciones de revisión que permitan confirmar su realización en todos los pull requests. Por este motivo, no se contabilizan revisiones que no estén respaldadas por el historial del repositorio.
 
 ## Ramas y documentación
 `main`: entrega; `develop`: integración; `feature/p2-operaciones-bitacora`: este avance para revisión. Ver [acuerdo de ramas](CONTRIBUTING.md), [backlog](BACKLOG.md) y [criterios y prueba manual](docs/AVANCE_P2.md).
