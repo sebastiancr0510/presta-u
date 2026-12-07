@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}"></head>
+<body><header th:replace="~{general/fragmentos :: header}"></header>
+<main class="container py-4">
+<div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
+<div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+<a class="btn btn-outline-light mb-3" th:href="@{/solicitudes/recibidas}">Volver a solicitudes recibidas</a>
+<section class="card card-prestau p-4"><h1 th:text="${'Solicitud ' + solicitud.idSolicitud}"></h1>
+<dl class="row mt-3"><dt class="col-sm-3">Solicitante</dt><dd class="col-sm-9" th:text="${solicitud.usuario.nombre + ' (' + solicitud.usuario.username + ')'}"></dd>
+<dt class="col-sm-3">Equipo</dt><dd class="col-sm-9" th:text="${solicitud.equipo.codigo + ' — ' + solicitud.equipo.nombre}"></dd>
+<dt class="col-sm-3">Estado</dt><dd class="col-sm-9" th:text="${solicitud.estado}"></dd>
+<dt class="col-sm-3">Retiro</dt><dd class="col-sm-9" th:text="${#temporals.format(solicitud.inicio, 'dd/MM/yyyy HH:mm')}"></dd>
+<dt class="col-sm-3">Devolución prevista</dt><dd class="col-sm-9" th:text="${#temporals.format(solicitud.fin, 'dd/MM/yyyy HH:mm')}"></dd>
+<dt class="col-sm-3">Motivo</dt><dd class="col-sm-9" th:text="${solicitud.motivo}"></dd>
+<dt class="col-sm-3">Observación de revisión</dt><dd class="col-sm-9" th:text="${solicitud.observacion == null || solicitud.observacion.isEmpty() ? 'Sin observaciones' : solicitud.observacion}"></dd></dl>
+<form th:if="${solicitud.estado.name() == 'PENDIENTE'}" method="post"
+ th:action="@{/solicitudes/recibidas/{id}/revisar(id=${solicitud.idSolicitud})}">
+<label for="observacion" class="form-label">Observación (obligatoria para rechazar)</label>
+<textarea id="observacion" name="observacion" maxlength="300" class="form-control mb-3" rows="3"></textarea>
+<button name="decision" value="APROBADA" class="btn btn-success">Aprobar solicitud</button>
+<button name="decision" value="RECHAZADA" class="btn btn-danger">Rechazar solicitud</button></form>
+<form th:if="${solicitud.estado.name() == 'APROBADA' and prestamo == null}" method="post"
+ th:action="@{/solicitudes/recibidas/{id}/entregar(id=${solicitud.idSolicitud})}">
+<p>La entrega se registra durante el periodo aprobado. Se utilizarán la hora actual y la fecha límite de la solicitud.</p>
+<label for="notaEntrega" class="form-label">Observación de entrega</label>
+<textarea id="notaEntrega" name="observacion" maxlength="300" class="form-control mb-3" rows="2"></textarea>
+<button class="btn btn-prestau">Registrar entrega y generar préstamo</button></form>
+<div th:if="${prestamo != null}" class="alert alert-info mb-0">Esta solicitud ya tiene un préstamo.
+<a th:href="@{/prestamos/gestion}">Consultar gestión de préstamos</a></div></section>
+</main><footer th:replace="~{general/fragmentos :: footer}"></footer></body></html>

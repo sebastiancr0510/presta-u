@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{general/fragmentos :: head}"></head>
+<body><header th:replace="~{general/fragmentos :: header}"></header>
+<main class="container py-4">
+<div th:if="${mensaje}" class="alert alert-success" role="status" th:text="${mensaje}"></div>
+<div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+<h1>Gestión de préstamos</h1><p class="texto-suave">Consulta global del encargado. Los estados se calculan con las fechas reales.</p>
+<form method="get" th:action="@{/prestamos/gestion}" class="row g-3 my-3">
+<div class="col-md-6"><label for="texto" class="form-label">Solicitante, equipo o código</label><input id="texto" name="texto" class="form-control" maxlength="100" th:value="${texto}"></div>
+<div class="col-md-3"><label for="estado" class="form-label">Estado</label><select id="estado" name="estado" class="form-select">
+<option value="">Todos</option><option value="Activo" th:selected="${estado == 'Activo'}">Activo</option>
+<option value="Atrasado" th:selected="${estado == 'Atrasado'}">Atrasado</option><option value="Devuelto" th:selected="${estado == 'Devuelto'}">Devuelto</option></select></div>
+<div class="col-md-3 align-self-end"><button class="btn btn-prestau">Consultar</button> <a class="btn btn-outline-light" th:href="@{/prestamos/gestion}">Limpiar</a></div></form>
+<div class="table-responsive"><table class="table table-dark align-middle"><thead><tr>
+<th>Número</th><th>Solicitante y equipo</th><th>Entrega</th><th>Fecha límite</th><th>Devolución real</th><th>Estado</th><th>Acción</th></tr></thead>
+<tbody><tr th:each="p : ${prestamos}"><td th:text="${p.idPrestamo}"></td>
+<td><span th:text="${p.solicitud.usuario.nombre}"></span><br><small th:text="${p.solicitud.equipo.codigo + ' — ' + p.solicitud.equipo.nombre}"></small></td>
+<td th:text="${#temporals.format(p.entrega, 'dd/MM/yyyy HH:mm')}"></td><td th:text="${#temporals.format(p.vencimiento, 'dd/MM/yyyy HH:mm')}"></td>
+<td th:text="${p.devolucion == null ? 'Sin devolver' : #temporals.format(p.devolucion, 'dd/MM/yyyy HH:mm')}"></td>
+<td><span class="badge" th:classappend="${p.estado == 'Atrasado' ? 'bg-danger' : (p.estado == 'Devuelto' ? 'bg-secondary' : 'bg-success')}" th:text="${p.estado}"></span></td>
+<td><a class="btn btn-outline-light btn-sm mb-1" th:href="@{/solicitudes/recibidas/{id}(id=${p.solicitud.idSolicitud})}">Solicitud</a>
+<button th:if="${p.devolucion == null}" class="btn btn-prestau btn-sm" data-bs-toggle="modal" th:attr="data-bs-target=${'#devolver' + p.idPrestamo}">Registrar devolución</button></td></tr>
+<tr th:if="${#lists.isEmpty(prestamos)}"><td colspan="7">No hay préstamos que coincidan con la consulta.</td></tr></tbody></table></div>
+<div th:each="p : ${prestamos}"><div th:if="${p.devolucion == null}" class="modal fade" th:id="${'devolver' + p.idPrestamo}" tabindex="-1" aria-hidden="true">
+<div class="modal-dialog"><div class="modal-content bg-dark text-white"><div class="modal-header"><h2 class="modal-title fs-5">Confirmar devolución</h2>
+<button class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+<form method="post" th:action="@{/prestamos/gestion/{id}/devolver(id=${p.idPrestamo})}"><div class="modal-body">
+<p th:text="${'¿Recibió físicamente el equipo ' + p.solicitud.equipo.codigo + '?'}"></p>
+<label class="form-label" th:for="${'nota' + p.idPrestamo}">Observación</label>
+<textarea name="observacion" th:id="${'nota' + p.idPrestamo}" class="form-control" maxlength="300" rows="2"></textarea>
+<p class="mt-2 mb-0">Se guardará la hora actual y se liberará el equipo de este préstamo.</p></div>
+<div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Volver</button>
+<button class="btn btn-prestau">Confirmar devolución</button></div></form></div></div></div></div>
+</main><footer th:replace="~{general/fragmentos :: footer}"></footer></body></html>

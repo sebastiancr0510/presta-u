@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{general/fragmentos :: head}"/>
+
+<body>
+
+<header th:replace="~{general/fragmentos :: header}"/>
+
+<main class="container py-4" style="max-width: 720px;">
+    <h2 class="fw-bold mb-3" th:text="#{perfil.titulo}">Mi perfil</h2>
+
+    <div th:if="${mensaje}" class="alert alert-success" th:text="${mensaje}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="card card-prestau p-4 mb-4">
+        <h5 class="fw-bold" th:text="#{perfil.datos}">Datos personales</h5>
+        <form th:action="@{/perfil/datos}" method="post" class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" th:text="#{registro.username}">Usuario</label>
+                <input type="text" class="form-control perfil-disabled" th:value="${usuario.username}" disabled/>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" th:text="#{registro.nombre}">Nombre</label>
+                <input type="text" name="nombre" class="form-control" th:value="${usuario.nombre}" maxlength="60" required/>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" th:text="#{registro.correo}">Correo</label>
+                <input type="text" class="form-control perfil-disabled" th:value="${usuario.correo}" disabled/>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" th:text="#{registro.identificacion}">Identificación</label>
+                <input type="text" class="form-control perfil-disabled" th:value="${usuario.identificacion}" disabled/>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" th:text="#{perfil.rol}">Rol</label>
+                <input type="text" class="form-control perfil-disabled"
+                       th:value="${rolNombre}" disabled/>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" th:text="#{registro.telefono}">Teléfono</label>
+                <input type="text" name="telefono" class="form-control" th:value="${usuario.telefono}" maxlength="25"/>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-prestau" th:text="#{perfil.guardar}">Guardar datos</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="card card-prestau p-4 mb-4">
+        <h5 class="fw-bold" th:text="#{perfil.idioma}">Idioma de la interfaz</h5>
+        <form th:action="@{/perfil/idioma}" method="post" class="d-flex gap-2">
+            <select name="idioma" class="form-select" style="max-width: 240px;">
+                <option value="es" th:selected="${usuario.idioma == 'es'}">Español</option>
+                <option value="en" th:selected="${usuario.idioma == 'en'}">English</option>
+            </select>
+            <button type="submit" class="btn btn-prestau" th:text="#{perfil.guardar}">Guardar</button>
+        </form>
+    </div>
+
+    <div class="card card-prestau p-4">
+        <h5 class="fw-bold" th:text="#{perfil.password}">Cambiar contraseña</h5>
+        <form th:action="@{/perfil/password}" method="post" class="row g-3">
+            <div class="col-12">
+                <label class="form-label" th:text="#{perfil.passwordActual}">Contraseña actual</label>
+                <input type="password" name="actual" class="form-control" required/>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" th:text="#{perfil.passwordNueva}">Nueva contraseña</label>
+                <input type="password" name="nueva" class="form-control" minlength="8" required/>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" th:text="#{registro.confirmar}">Confirmar contraseña</label>
+                <input type="password" name="confirmar" class="form-control" minlength="8" required/>
+            </div>
+            <div class="col-12">
+                <button type="submit" class="btn btn-prestau" th:text="#{perfil.guardar}">Cambiar contraseña</button>
+            </div>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{general/fragmentos :: footer}"/>
+
+</body>
+</html>

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head th:replace="~{general/fragmentos :: head}"/>
+
+<body>
+
+<header th:replace="~{general/fragmentos :: header}"/>
+
+<main class="container py-5" style="max-width: 420px;">
+    <div class="card card-prestau p-4">
+        <h2 class="fw-bold mb-4" th:text="#{login.titulo}">Iniciar sesión</h2>
+
+        <div th:if="${param.error}" class="alert alert-danger" th:text="#{login.error}">Credenciales incorrectas.</div>
+        <div th:if="${param.logout}" class="alert alert-success" th:text="#{login.logout}">Sesión cerrada.</div>
+        <div th:if="${mensaje}" class="alert alert-success" th:text="#{${mensaje}}"></div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="mb-3">
+                <label class="form-label" th:text="#{login.usuario}">Usuario</label>
+                <input type="text" name="username" class="form-control" required/>
+            </div>
+            <div class="mb-3">
+                <label class="form-label" th:text="#{login.clave}">Contraseña</label>
+                <input type="password" name="password" class="form-control" required/>
+            </div>
+            <button type="submit" class="btn btn-prestau w-100" th:text="#{login.entrar}">Entrar</button>
+            <p class="text-center mt-3 mb-0">
+                <span class="texto-suave" th:text="#{login.noCuenta}">¿No tienes cuenta?</span>
+                <a th:href="@{/registro/nuevo}" th:text="#{registro.enlace}">Crear cuenta</a>
+            </p>
+        </form>
+    </div>
+</main>
+
+<footer th:replace="~{general/fragmentos :: footer}"/>
+
+</body>
+</html>
