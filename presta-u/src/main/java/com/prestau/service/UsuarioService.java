@@ -5,7 +5,9 @@ import com.prestau.domain.Usuario;
 import com.prestau.repository.RolRepository;
 import com.prestau.repository.UsuarioRepository;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -14,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UsuarioService {
+
+    public static final String ERROR_PROTEGIDO = "usuarios.error.protegido";
+    static final String ERROR_INACTIVO = "usuarios.error.inactivo";
 
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
@@ -63,6 +68,7 @@ public class UsuarioService {
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         usuario.setIdioma("es");
         usuario.setActivo(true);
+        usuario.setProtegido(false);
         usuario.setRoles(new HashSet<>());
         usuarioRepository.save(usuario);
 
@@ -83,6 +89,7 @@ public class UsuarioService {
         usuario.getRoles().add(rolOpt.get());
         return usuarioRepository.save(usuario);
     }
+
     @Transactional
     public void actualizarPerfil(String nombre, String telefono) {
         if (nombre == null || nombre.isBlank()) {
@@ -119,13 +126,86 @@ public class UsuarioService {
         usuario.setPassword(passwordEncoder.encode(nueva));
         usuarioRepository.save(usuario);
     }
-    
+
     @Transactional(readOnly = true)
     public String getRolActual() {
         Usuario usuario = getUsuarioActual();
+        if (usuario.getRoles().stream().anyMatch(r -> "ENCARGADO".equals(r.getRol()))) {
+            return "ENCARGADO";
+        }
         return usuario.getRoles().stream()
                 .map(Rol::getRol)
                 .findFirst()
                 .orElse("");
+    }
+
+    @Transactional(readOnly = true)
+    public List<Usuario> getUsuarios() {
+        return usuarioRepository.findAll();
+    }
+
+    @Transactional
+    public void cambiarActivo(Integer idUsuario, boolean activo) {
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new IllegalArgumentException("El usuario no existe."));
+
+        if (usuario.isProtegido()) {
+            throw new IllegalArgumentException(ERROR_PROTEGIDO);
+        }
+        if (!activo && usuario.getIdUsuario().equals(getUsuarioActual().getIdUsuario())) {
+            throw new IllegalArgumentException("No puede desactivar su propia cuenta.");
+        }
+        if (!activo && estaActivo(usuario) && esEncargado(usuario) && contarEncargadosActivos() <= 1) {
+            throw new IllegalArgumentException("Debe quedar al menos un encargado activo.");
+        }
+        usuario.setActivo(activo);
+    }
+
+    @Transactional
+    public void cambiarEncargado(Integer idUsuario, boolean asignar) {
+        Usuario usuario = usuarioRepository.findById(idUsuario)
+                .orElseThrow(() -> new IllegalArgumentException("El usuario no existe."));
+
+        if (usuario.isProtegido()) {
+            throw new IllegalArgumentException(ERROR_PROTEGIDO);
+        }
+        if (!estaActivo(usuario)) {
+            throw new IllegalArgumentException(ERROR_INACTIVO);
+        }
+        if (asignar) {
+            Rol encargado = rolRepository.findByRol("ENCARGADO")
+                    .orElseThrow(() -> new IllegalStateException("Falta el rol ENCARGADO en la base."));
+            usuario.getRoles().clear();
+            usuario.getRoles().add(encargado);
+            return;
+        }
+        if (usuario.getIdUsuario().equals(getUsuarioActual().getIdUsuario())) {
+            throw new IllegalArgumentException("No puede quitarse el rol de encargado a sí mismo.");
+        }
+        if (esEncargado(usuario) && contarEncargadosActivos() <= 1) {
+            throw new IllegalArgumentException("Debe quedar al menos un encargado activo.");
+        }
+        Rol solicitante = rolRepository.findByRol("SOLICITANTE")
+                .orElseThrow(() -> new IllegalStateException("Falta el rol SOLICITANTE en la base."));
+        usuario.getRoles().clear();
+        usuario.getRoles().add(solicitante);
+    }
+
+    private boolean estaActivo(Usuario usuario) {
+        return Boolean.TRUE.equals(usuario.getActivo());
+    }
+
+    private boolean esEncargado(Usuario usuario) {
+        return usuario.getRoles().stream().anyMatch(r -> "ENCARGADO".equals(r.getRol()));
+    }
+
+    private int contarEncargadosActivos() {
+        int total = 0;
+        for (Usuario usuario : usuarioRepository.findAll()) {
+            if (estaActivo(usuario) && esEncargado(usuario)) {
+                total++;
+            }
+        }
+        return total;
     }
 }

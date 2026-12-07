@@ -106,3 +106,9 @@ body {
     cursor: not-allowed;
 }
 
+.navbar-dark .navbar-nav .nav-link.active,
+.navbar-dark .navbar-nav .nav-link.active:hover,
+.navbar-dark .navbar-nav .nav-link.active:focus {
+    color: #ffffff;
+    font-weight: 700;
+}

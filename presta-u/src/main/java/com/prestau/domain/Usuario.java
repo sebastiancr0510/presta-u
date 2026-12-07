@@ -69,6 +69,9 @@ public class Usuario implements Serializable {
 
     private Boolean activo;
     
+    @Column(nullable = false)
+    private boolean protegido = false;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "usuario_rol",
             joinColumns = @JoinColumn(name = "id_usuario"),
