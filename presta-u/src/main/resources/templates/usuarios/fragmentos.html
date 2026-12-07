@@ -39,24 +39,29 @@
                                 <span class="badge"
                                       th:classappend="${u.activo} ? 'badge-servicio' : 'badge-mantenimiento'"
                                       th:text="${u.activo} ? #{usuarios.activo} : #{usuarios.inactivo}">Activo</span>
+                                <span th:if="${u.protegido}" class="badge bg-warning text-dark ms-1"
+                                      th:text="#{usuarios.protegido}">Protegido</span>
                             </td>
                             <td class="text-nowrap">
-                                <form th:action="@{/usuarios/activar}" method="post" class="d-inline"
-                                      onsubmit="return confirm('¿Cambiar el estado de este usuario?');">
-                                    <input type="hidden" name="idUsuario" th:value="${u.idUsuario}"/>
-                                    <input type="hidden" name="activo" th:value="${!u.activo}"/>
-                                    <button type="submit" class="btn btn-sm"
-                                            th:classappend="${u.activo} ? 'btn-danger' : 'btn-success'"
-                                            th:text="${u.activo} ? #{usuarios.desactivar} : #{usuarios.activar}">Desactivar</button>
-                                </form>
-
-                                <form th:action="@{/usuarios/encargado}" method="post" class="d-inline"
-                                      onsubmit="return confirm('¿Confirma el cambio de rol Encargado para este usuario?');">
-                                    <input type="hidden" name="idUsuario" th:value="${u.idUsuario}"/>
-                                    <input type="hidden" name="asignar" th:value="${!esEncargado}"/>
-                                    <button type="submit" class="btn btn-sm btn-outline-light"
-                                            th:text="${esEncargado} ? #{usuarios.quitarEncargado} : #{usuarios.hacerEncargado}">Hacer encargado</button>
-                                </form>
+                                <th:block th:unless="${u.protegido}">
+                                    <form th:action="@{/usuarios/activar}" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Cambiar el estado de este usuario?');">
+                                        <input type="hidden" name="idUsuario" th:value="${u.idUsuario}"/>
+                                        <input type="hidden" name="activo" th:value="${!u.activo}"/>
+                                        <button type="submit" class="btn btn-sm"
+                                                th:classappend="${u.activo} ? 'btn-danger' : 'btn-success'"
+                                                th:text="${u.activo} ? #{usuarios.desactivar} : #{usuarios.activar}">Desactivar</button>
+                                    </form>
+                                    
+                                    <form th:action="@{/usuarios/encargado}" method="post" class="d-inline"
+                                          onsubmit="return confirm('¿Confirma el cambio de rol Encargado para este usuario?');">
+                                        <input type="hidden" name="idUsuario" th:value="${u.idUsuario}"/>
+                                        <input type="hidden" name="asignar" th:value="${!esEncargado}"/>
+                                        <button type="submit" class="btn btn-sm btn-outline-light"
+                                                th:disabled="${!u.activo}"
+                                                th:text="${esEncargado} ? #{usuarios.quitarEncargado} : #{usuarios.hacerEncargado}">Hacer encargado</button>
+                                    </form>
+                                </th:block>
                             </td>
                         </tr>
                     </tbody>

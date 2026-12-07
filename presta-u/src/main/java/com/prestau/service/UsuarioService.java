@@ -7,6 +7,7 @@ import com.prestau.repository.UsuarioRepository;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -15,6 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UsuarioService {
+
+    public static final String ERROR_PROTEGIDO = "usuarios.error.protegido";
+    static final String ERROR_INACTIVO = "usuarios.error.inactivo";
 
     private final UsuarioRepository usuarioRepository;
     private final RolRepository rolRepository;
@@ -64,6 +68,7 @@ public class UsuarioService {
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         usuario.setIdioma("es");
         usuario.setActivo(true);
+        usuario.setProtegido(false);
         usuario.setRoles(new HashSet<>());
         usuarioRepository.save(usuario);
 
@@ -122,7 +127,7 @@ public class UsuarioService {
         usuarioRepository.save(usuario);
     }
 
-        @Transactional(readOnly = true)
+    @Transactional(readOnly = true)
     public String getRolActual() {
         Usuario usuario = getUsuarioActual();
         if (usuario.getRoles().stream().anyMatch(r -> "ENCARGADO".equals(r.getRol()))) {
@@ -144,6 +149,9 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new IllegalArgumentException("El usuario no existe."));
 
+        if (usuario.isProtegido()) {
+            throw new IllegalArgumentException(ERROR_PROTEGIDO);
+        }
         if (!activo && usuario.getIdUsuario().equals(getUsuarioActual().getIdUsuario())) {
             throw new IllegalArgumentException("No puede desactivar su propia cuenta.");
         }
@@ -158,6 +166,12 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(idUsuario)
                 .orElseThrow(() -> new IllegalArgumentException("El usuario no existe."));
 
+        if (usuario.isProtegido()) {
+            throw new IllegalArgumentException(ERROR_PROTEGIDO);
+        }
+        if (!estaActivo(usuario)) {
+            throw new IllegalArgumentException(ERROR_INACTIVO);
+        }
         if (asignar) {
             Rol encargado = rolRepository.findByRol("ENCARGADO")
                     .orElseThrow(() -> new IllegalStateException("Falta el rol ENCARGADO en la base."));
@@ -168,7 +182,7 @@ public class UsuarioService {
         if (usuario.getIdUsuario().equals(getUsuarioActual().getIdUsuario())) {
             throw new IllegalArgumentException("No puede quitarse el rol de encargado a sí mismo.");
         }
-        if (estaActivo(usuario) && esEncargado(usuario) && contarEncargadosActivos() <= 1) {
+        if (esEncargado(usuario) && contarEncargadosActivos() <= 1) {
             throw new IllegalArgumentException("Debe quedar al menos un encargado activo.");
         }
         Rol solicitante = rolRepository.findByRol("SOLICITANTE")

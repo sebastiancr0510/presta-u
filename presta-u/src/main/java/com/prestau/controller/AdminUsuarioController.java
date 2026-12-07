@@ -3,6 +3,8 @@ package com.prestau.controller;
 import com.prestau.domain.Usuario;
 import com.prestau.service.UsuarioService;
 import java.util.List;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,9 +18,11 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AdminUsuarioController {
 
     private final UsuarioService usuarioService;
+    private final MessageSource messageSource;
 
-    public AdminUsuarioController(UsuarioService usuarioService) {
+    public AdminUsuarioController(UsuarioService usuarioService, MessageSource messageSource) {
         this.usuarioService = usuarioService;
+        this.messageSource = messageSource;
     }
 
     @GetMapping
@@ -37,7 +41,7 @@ public class AdminUsuarioController {
             usuarioService.cambiarActivo(idUsuario, activo);
             flash.addFlashAttribute("mensaje", activo ? "Usuario activado." : "Usuario desactivado.");
         } catch (IllegalArgumentException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", traducir(e));
         }
         return "redirect:/usuarios";
     }
@@ -50,8 +54,12 @@ public class AdminUsuarioController {
             usuarioService.cambiarEncargado(idUsuario, asignar);
             flash.addFlashAttribute("mensaje", asignar ? "Rol Encargado asignado." : "Rol Encargado quitado.");
         } catch (IllegalArgumentException | IllegalStateException e) {
-            flash.addFlashAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", traducir(e));
         }
         return "redirect:/usuarios";
+    }
+
+    private String traducir(RuntimeException e) {
+        return messageSource.getMessage(e.getMessage(), null, e.getMessage(), LocaleContextHolder.getLocale());
     }
 }
