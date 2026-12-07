@@ -10,16 +10,18 @@ CREATE TABLE rol (
 
 CREATE TABLE usuario (
   id_usuario INT NOT NULL AUTO_INCREMENT,
-  id_rol INT NOT NULL,
-  identificacion VARCHAR(20) NOT NULL UNIQUE,
+  username VARCHAR(30) NOT NULL UNIQUE,
+  password VARCHAR(512) NOT NULL,
   nombre VARCHAR(60) NOT NULL,
-  correo VARCHAR(75) NOT NULL UNIQUE,
+  apellidos VARCHAR(30),
+  identificacion VARCHAR(20) NOT NULL UNIQUE,
+  correo VARCHAR(75) UNIQUE,
   telefono VARCHAR(25),
-  clave_hash VARCHAR(512) NOT NULL,
+  ruta_imagen VARCHAR(1024),
   idioma VARCHAR(5) NOT NULL,
   activo BOOLEAN NOT NULL,
-  PRIMARY KEY (id_usuario),
-  FOREIGN KEY (id_rol) REFERENCES rol(id_rol)
+  protegido BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (id_usuario)
 ) ENGINE = InnoDB;
 
 CREATE TABLE categoria (
