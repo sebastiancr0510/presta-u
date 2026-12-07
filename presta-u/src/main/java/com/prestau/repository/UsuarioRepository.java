@@ -15,5 +15,5 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
 
     public boolean existsByCorreo(String correo);
 
-    public boolean existsByIdentificacion(String identificacion);    
+    public boolean existsByIdentificacion(String identificacion);
 }

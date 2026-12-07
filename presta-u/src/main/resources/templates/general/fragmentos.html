@@ -77,31 +77,52 @@
                 </button>
                 <div class="collapse navbar-collapse" id="menuPrincipal">
                     <ul class="navbar-nav me-auto">
+
+                        <!-- Ambos roles -->
                         <li class="nav-item">
                             <a class="nav-link" th:href="@{/inicio}" th:text="#{menu.inicio}">Inicio</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" th:href="@{/solicitudes}" th:text="#{menu.solicitudes}">Mis solicitudes</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" th:href="@{/prestamos}" th:text="#{menu.prestamos}">Préstamos</a>
-                        </li>
+
+                        <!-- Solo solicitante -->
+                        <th:block sec:authorize="!hasRole('ENCARGADO')">
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/equipos}" th:text="#{menu.equipos}">Equipos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/solicitudes}" th:text="#{menu.solicitudes}">Mis solicitudes</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/prestamos}" th:text="#{menu.prestamos}">Préstamos</a>
+                            </li>
+                        </th:block>
+
+                        <!-- Solo encargado -->
+                        <th:block sec:authorize="hasRole('ENCARGADO')">
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/solicitudes/recibidas}" th:text="#{menu.recibidas}">Solicitudes recibidas</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/prestamos/gestion}" th:text="#{menu.gestionPrestamos}">Gestión de préstamos</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/inventario}" th:text="#{menu.inventario}">Inventario</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/categorias}" th:text="#{menu.categorias}">Categorías</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/usuarios}" th:text="#{menu.usuarios}">Usuarios</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" th:href="@{/reportes}" th:text="#{menu.reportes}">Reportes</a>
+                            </li>
+                        </th:block>
+
+                        <!-- Los dos roles -->
                         <li class="nav-item">
                             <a class="nav-link" th:href="@{/perfil}" th:text="#{menu.perfil}">Mi perfil</a>
                         </li>
-                        <!-- Solo encargados -->
-                        <li class="nav-item" sec:authorize="hasRole('ENCARGADO')">
-                            <a class="nav-link" th:href="@{/categorias}" th:text="#{menu.categorias}">Categorías</a>
-                        </li>
-                        <li class="nav-item" sec:authorize="hasRole('ENCARGADO')">
-                            <a class="nav-link" th:href="@{/inventario}" th:text="#{menu.inventario}">Inventario</a>
-                        </li>
-                        <li class="nav-item" sec:authorize="hasRole('ENCARGADO')"><a class="nav-link" th:href="@{/solicitudes/recibidas}" th:text="#{menu.recibidas}">Solicitudes recibidas</a></li>
-                        <li class="nav-item" sec:authorize="hasRole('ENCARGADO')"><a class="nav-link" th:href="@{/prestamos/gestion}" th:text="#{menu.gestionPrestamos}">Gestión de préstamos</a></li>
-                        <li class="nav-item" sec:authorize="hasRole('ENCARGADO')"><a class="nav-link" th:href="@{/reportes}" th:text="#{menu.reportes}">Reportes</a></li>
+
                     </ul>
                 </div>
             </th:block>
@@ -121,6 +142,23 @@
 <footer th:fragment="footer" class="bg-dark text-white text-center py-3 mt-5">
     <small th:text="#{app.pie}">Presta U</small>
     <script th:src="@{/webjars/bootstrap/5.3.8/js/bootstrap.bundle.min.js}"></script>
+    <script>
+        (function () {
+            var ruta = window.location.pathname;
+            if (ruta === '/') { ruta = '/inicio'; }
+            var mejor = null;
+            var mejorLargo = 0;
+            document.querySelectorAll('#menuPrincipal .nav-link').forEach(function (a) {
+                var href = a.pathname;
+                var coincide = (ruta === href) || ruta.indexOf(href + '/') === 0;
+                if (coincide && href.length > mejorLargo) {
+                    mejor = a;
+                    mejorLargo = href.length;
+                }
+            });
+            if (mejor) { mejor.classList.add('active'); }
+        })();
+    </script>
 </footer>
 
 </body>
